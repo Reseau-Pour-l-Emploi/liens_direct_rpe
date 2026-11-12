@@ -230,14 +230,16 @@ var LD_VIEW_CAPTURE = function (opt) {
         var name = nameIn.value.trim() || pname, z = b.querySelector('[data-ld="out"]'), P = pers();
         /* lien classique si rien à recalculer ; sinon favori qui applique la période et les cases dans le tableau de bord */
         var VS = vsel(), simple = !cks.length && !VS.length && !P.some(function (p) { return p.mode !== 'fixe'; });
-        var href = simple ? url : 'javascript:' + encodeURIComponent('(' + opt.pageSrc + ')(' + JSON.stringify({ name: name, url: url, pageId: pg.id, pageUid: pg.getAttribute('uid'), filters: keep, cases: cks.map(function (c) { return { label: c.label, checked: c.checked }; }), vars: VS, periodes: P }) + ');');
+        var PP = { name: name, url: url, share: opt.share || '', pageId: pg.id, pageUid: pg.getAttribute('uid'), filters: keep, cases: cks.map(function (c) { return { label: c.label, checked: c.checked }; }), vars: VS, periodes: P };
+        var href = simple ? url : 'javascript:' + encodeURIComponent((opt.shareSrc || '') + '(' + opt.pageSrc + ')(' + JSON.stringify(PP) + ');');
         z.innerHTML = '<div style="display:flex;align-items:center;gap:8px;margin:4px 0;font-weight:bold"><span style="flex:none;width:22px;height:22px;border-radius:50%;background:#1B7F3B;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px">' + (k + 1) + '</span>Rangez-le dans vos favoris</div>' +
           '<p style="margin:0 0 8px">Cliquez sur le bouton bleu, gardez le clic enfoncé et <b>faites-le glisser tout en haut de la fenêtre</b>, dans la barre de favoris, puis relâchez.</p>' +
           '<div style="text-align:center"><a data-ld="bm" href="' + h(href) + '" draggable="true" title="Faites-moi glisser vers la barre de favoris" style="display:inline-block;background:#406BDE;color:#fff;font-weight:bold;text-decoration:none;padding:9px 14px;border-radius:4px;box-shadow:0 0 0 4px rgba(64,107,222,.3);cursor:grab">🔵 ' + h(name) + '</a></div>' +
-          (simple ? '<div style="display:flex;gap:8px;justify-content:center;margin-top:8px"><button type="button" data-ld="cp" style="' + B + 'background:#fff;color:#293378;border:1px solid #293378;padding:4px 10px">Copier le lien</button><a href="' + h(url) + '" target="_blank" rel="noopener" style="' + B + 'background:#fff;color:#293378;border:1px solid #293378;padding:4px 10px;text-decoration:none">Tester</a></div>' +
-              '<p style="margin:8px 0 0;color:#6B7280;font-size:12px">C\'est un lien classique : <b>un seul clic</b> ouvre la page filtrée, même depuis un nouvel onglet. Il peut aussi être envoyé par mail ou Teams. Barre de favoris invisible ? Ctrl+Maj+B.</p>'
+          '<div style="display:flex;gap:8px;justify-content:center;margin-top:8px;flex-wrap:wrap">' + (W.ldShare && (simple || PP.share) ? '<button type="button" data-ld="share" style="' + B + 'background:#fff;color:#293378;border:1px solid #293378;padding:4px 10px">Partager par mail ou par lien</button>' : '') + (simple ? '<button type="button" data-ld="cp" style="' + B + 'background:#fff;color:#293378;border:1px solid #293378;padding:4px 10px">Copier le lien</button><a href="' + h(url) + '" target="_blank" rel="noopener" style="' + B + 'background:#fff;color:#293378;border:1px solid #293378;padding:4px 10px;text-decoration:none">Tester</a>' : '') + '</div>' +
+          (simple ? '<p style="margin:8px 0 0;color:#6B7280;font-size:12px">C\'est un lien classique : <b>un seul clic</b> ouvre la page filtrée, même depuis un nouvel onglet. Il peut aussi être envoyé par mail ou Teams. Barre de favoris invisible ? Ctrl+Maj+B.</p>'
             : '<p style="margin:8px 0 0;color:#6B7280;font-size:12px">Ce favori remet la vue, les cases et la période de la page à chaque clic. Depuis le tableau de bord, <b>un clic</b> suffit ; s\'il n\'est pas ouvert, il s\'ouvre : cliquez alors une seconde fois sur le favori. Barre de favoris invisible ? Ctrl+Maj+B.</p>');
         z.querySelector('[data-ld="bm"]').onclick = function (ev) { ev.preventDefault(); };
+        var shp = z.querySelector('[data-ld="share"]'); if (shp) shp.onclick = function () { if (simple) W.ldShare('', 'u', url, name); else W.ldShare(PP.share, 'p', PP, name); };
         var cp = z.querySelector('[data-ld="cp"]');
         if (cp) cp.onclick = function () {
           function done(ok) { cp.textContent = ok ? 'Lien copié' : 'Copie impossible'; }
@@ -421,12 +423,15 @@ var LD_VIEW_CAPTURE = function (opt) {
       var q = new URLSearchParams(location.search), u = location.origin + location.pathname + '?defaultPage=' + encodeURIComponent(out.pageId);
       ['domain', 'user', 'pass'].forEach(function (k) { if (q.get(k)) u += '&' + k + '=' + encodeURIComponent(q.get(k)); });
       var V = { name: name, url: opt.home ? opt.home.replace('?', '?defaultPage=' + encodeURIComponent(out.pageId) + '&') : u, pageId: out.pageId, pageUid: out.pageUid, tfiltres: out.tfiltres, periodes: periodes(), excel: b.querySelector('[data-ld="xls"]').checked, used: out.dimensions.concat(out.mesures), vue: out.vue };
-      var href = 'javascript:' + encodeURIComponent('(' + opt.applySrc + ')(' + JSON.stringify(V) + ');');
+      V.share = opt.share || '';
+      var href = 'javascript:' + encodeURIComponent((opt.shareSrc || '') + '(' + opt.applySrc + ')(' + JSON.stringify(V) + ');');
       zone.innerHTML = '<div style="display:flex;align-items:center;gap:8px;margin:4px 0;font-weight:bold"><span style="flex:none;width:22px;height:22px;border-radius:50%;background:#1B7F3B;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px">' + (nstep + 1) + '</span>Rangez-le dans vos favoris</div>' +
         '<p style="margin:0 0 8px">Cliquez sur le bouton jaune, gardez le clic enfoncé et <b>faites-le glisser tout en haut de la fenêtre</b>, dans la barre de favoris, puis relâchez.</p>' +
         '<div style="text-align:center"><a href="' + esc(href) + '" draggable="true" title="Faites-moi glisser vers la barre de favoris" style="display:inline-block;background:#FFCC52;color:#0D1440;font-weight:bold;text-decoration:none;padding:9px 14px;border-radius:4px;box-shadow:0 0 0 4px rgba(255,204,82,.35);cursor:grab">🟡 ' + esc(name) + '</a></div>' +
         '<p style="margin:8px 0 0;color:#6B7280;font-size:12px">Vous ne voyez pas la barre de favoris ? Appuyez sur Ctrl+Maj+B. Ensuite, un clic sur ce favori, depuis n\'importe quelle page du tableau de bord, remettra le tableau dans cette présentation.</p>';
+      if (V.share && W.ldShare) zone.insertAdjacentHTML('beforeend', '<div style="text-align:center;margin-top:8px"><button type="button" data-ld="share" style="' + btn + 'background:#fff;color:#293378;border:1px solid #293378;padding:4px 10px">Partager par mail ou par lien</button></div>');
       zone.querySelector('a').onclick = function (e) { e.preventDefault(); };
+      var shb = zone.querySelector('[data-ld="share"]'); if (shb) shb.onclick = function () { W.ldShare(V.share, 'v', V, name); };
     };
   };
 
@@ -578,7 +583,16 @@ var LD_VIEW_APPLY = function (V) {
       t.style.cssText = 'position:fixed;z-index:999999;right:16px;bottom:16px;max-width:360px;padding:12px 16px;border-radius:8px;font:13px Arial,sans-serif;color:#fff;box-shadow:0 4px 10px rgba(0,0,0,.3);background:' + (ok === false ? '#D92424' : '#0D1440');
       t.textContent = msg;
       D.body.appendChild(t);
-      if (ok !== undefined) setTimeout(function () { t.remove(); }, 4000);
+      if (ok !== undefined) setTimeout(function () { t.remove(); }, ok ? 9000 : 6000);
+    }
+    function shareBtn(kind, data) {
+      var t = D.getElementById('ldVueToast');
+      if (!t || !data.share || typeof W.ldShare !== 'function') return;
+      var b = D.createElement('button');
+      b.type = 'button'; b.textContent = 'Partager ce favori';
+      b.style.cssText = 'display:block;margin-top:8px;font:inherit;font-weight:bold;padding:4px 10px;border-radius:4px;border:1px solid #fff;background:transparent;color:#fff;cursor:pointer';
+      b.onclick = function () { t.remove(); W.ldShare(data.share, kind, data, data.name); };
+      t.appendChild(b);
     }
     function goDD(url, name) {
       var D = document, inDD = /digdash_dashboard/.test(location.pathname);
@@ -866,7 +880,56 @@ var LD_VIEW_APPLY = function (V) {
     if (chg.length) { modified(chg); return; }
     var ok = dashOk && tabOk && !ko.length;
     toast('Présentation "' + V.name + '" appliquée' + (txt.length ? '. Filtres : ' + txt.join(' | ') : '') + (ok ? '.' : '. Attention : certains filtres n\'ont pas pu être remis' + (ko.length ? ' (' + ko.join(', ') + ')' : '') + '.'), ok);
+    if (ok) shareBtn('v', V);
     if (V.excel) { await sleep(2500); await excel(toolbar()); }
+  })();
+};
+
+/* Partage d'un favori : lien vers la page publique (#f=...) qui reconstruit le favori, envoyé par mail ou copié */
+var LD_SHARE = function (base, kind, data, name) {
+  (async function () {
+    var D = document, W = window;
+    function h(x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    async function enc(o) {
+      var js = JSON.stringify(o), by = new TextEncoder().encode(js), z = 'j';
+      try {
+        if (W.CompressionStream) { var cs = new Blob([by]).stream().pipeThrough(new CompressionStream('deflate-raw')); by = new Uint8Array(await new Response(cs).arrayBuffer()); z = 'z'; }
+      } catch (e) { by = new TextEncoder().encode(js); z = 'j'; }
+      var bin = '';
+      for (var i = 0; i < by.length; i++) bin += String.fromCharCode(by[i]);
+      return z + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+    var link = kind === 'u' || !base ? (kind === 'u' ? data : '') : base + '#f=' + await enc({ t: kind, n: name, d: data });
+    if (!link) return;
+    var how = kind === 'u' ? 'Un clic sur ce lien ouvre la page du tableau de bord avec les mêmes filtres.' : 'Ouvrez ce lien, puis faites glisser le bouton affiché dans votre barre de favoris.';
+    var subj = 'Favori du tableau de bord RPE : ' + name;
+    var body = 'Bonjour,\n\nJe vous partage un favori du tableau de bord RPE : ' + name + '\n\n' + how + '\n' + link + '\n';
+    var long = ('mailto:?subject=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(body)).length > 1800;
+    if (long) body = 'Bonjour,\n\nJe vous partage un favori du tableau de bord RPE : ' + name + '\n\n' + how + '\n[collez ici le lien : Ctrl+V]\n';
+    var old = D.getElementById('ldShare'); if (old) old.remove();
+    var o = D.createElement('div'); o.id = 'ldShare';
+    o.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(13,20,64,.45);display:flex;align-items:center;justify-content:center;font:13px Arial,sans-serif';
+    var B = 'font:inherit;font-weight:bold;padding:8px 12px;border-radius:4px;border:1px solid #293378;cursor:pointer;';
+    o.innerHTML = '<div style="background:#fff;color:#0D1440;max-width:460px;width:calc(100% - 32px);border-top:5px solid #FFCC52;border-radius:10px;padding:18px 20px;box-shadow:0 8px 28px rgba(0,0,0,.3);line-height:1.5">' +
+      '<b style="display:block;font-size:16px;margin-bottom:6px">Partager le favori</b>' +
+      '<p style="margin:0 0 8px"><b>' + h(name) + '</b></p>' +
+      '<p style="margin:0 0 8px;color:#374151">' + h(how) + '</p>' +
+      '<textarea readonly style="width:100%;box-sizing:border-box;height:64px;font:12px monospace;border:1px solid #D1D5DB;border-radius:4px;padding:6px">' + h(link) + '</textarea>' +
+      (long ? '<p style="margin:6px 0 0;background:#FFF4D6;border-radius:4px;padding:6px 8px;font-size:12px">Ce lien est long : il est <b>copié automatiquement</b> quand vous cliquez sur « Envoyer par mail ». Collez-le dans le mail (Ctrl+V).</p>' : '') +
+      '<p data-s="msg" style="margin:6px 0 0;color:#1B7F3B;font-weight:bold;min-height:18px"></p>' +
+      '<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px"><button type="button" data-s="x" style="' + B + 'background:#fff;color:#293378">Fermer</button><button type="button" data-s="cp" style="' + B + 'background:#fff;color:#293378">Copier le lien</button><button type="button" data-s="mail" style="' + B + 'background:#293378;color:#fff">Envoyer par mail</button></div></div>';
+    (D.body || D.documentElement).appendChild(o);
+    var msg = o.querySelector('[data-s="msg"]'), ta = o.querySelector('textarea');
+    function copy(cb) {
+      function fb() { try { ta.select(); D.execCommand('copy'); cb(true); } catch (e) { cb(false); } }
+      try { navigator.clipboard.writeText(link).then(function () { cb(true); }, fb); } catch (e) { fb(); }
+    }
+    o.querySelector('[data-s="x"]').onclick = function () { o.remove(); };
+    o.querySelector('[data-s="cp"]').onclick = function () { copy(function (ok) { msg.textContent = ok ? 'Lien copié : collez-le dans un mail, Teams...' : 'Copie impossible : sélectionnez le lien et copiez-le (Ctrl+C).'; }); };
+    o.querySelector('[data-s="mail"]').onclick = function () {
+      function go() { W.location.href = 'mailto:?subject=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(body); }
+      if (long) copy(function (ok) { msg.textContent = ok ? 'Lien copié : collez-le dans le mail (Ctrl+V).' : 'Copiez le lien ci-dessus puis collez-le dans le mail.'; go(); }); else go();
+    };
   })();
 };
 
@@ -883,7 +946,16 @@ var LD_PAGE_APPLY = function (P) {
       t.style.cssText = 'position:fixed;z-index:999999;right:16px;bottom:16px;max-width:360px;padding:12px 16px;border-radius:8px;font:13px Arial,sans-serif;color:#fff;box-shadow:0 4px 10px rgba(0,0,0,.3);background:' + (ok === false ? '#D92424' : '#0D1440');
       t.textContent = msg;
       (D.body || D.documentElement).appendChild(t);
-      if (ok !== undefined) setTimeout(function () { t.remove(); }, 5000);
+      if (ok !== undefined) setTimeout(function () { t.remove(); }, ok ? 9000 : 6000);
+    }
+    function shareBtn(kind, data) {
+      var t = D.getElementById('ldVueToast');
+      if (!t || !data.share || typeof W.ldShare !== 'function') return;
+      var b = D.createElement('button');
+      b.type = 'button'; b.textContent = 'Partager ce favori';
+      b.style.cssText = 'display:block;margin-top:8px;font:inherit;font-weight:bold;padding:4px 10px;border-radius:4px;border:1px solid #fff;background:transparent;color:#fff;cursor:pointer';
+      b.onclick = function () { t.remove(); W.ldShare(data.share, kind, data, data.name); };
+      t.appendChild(b);
     }
     var nm = '🔵 ' + P.name;
     if (!W.ddCtrl) {
@@ -1005,6 +1077,7 @@ var LD_PAGE_APPLY = function (P) {
     }
     if (chg.length) { modified(chg); return; }
     toast('Favori "' + P.name + '" appliqué' + (txt.length ? ' : ' + txt.join(' | ') : '') + '.', true);
+    shareBtn('p', P);
   })();
 };
 
@@ -1038,14 +1111,21 @@ var LD_VIEWS = {
     });
     return { names: names, dims: dims, terr: terr };
   },
+  /* adresse de la page publique (pour les liens de partage) et code de partage ajouté à chaque favori */
+  shareBase: function () { try { return /^https?:/.test(location.protocol) ? location.origin + location.pathname : ''; } catch (e) { return ''; } },
+  sharePrefix: function () { return 'var ldShare = ' + LD_VIEWS.minify(LD_SHARE.toString()) + ';'; },
+  pageBookmarklet: function (P) {
+    return 'javascript:' + encodeURIComponent(LD_VIEWS.sharePrefix() + LD_VIEWS.minify('(' + LD_PAGE_APPLY.toString() + ')(' + JSON.stringify(P) + ');'));
+  },
   captureBookmarklet: function (pages, home) {
     var a = LD_VIEWS.assistData();
-    var code = '(' + LD_VIEW_CAPTURE.toString() + ')(' + JSON.stringify({ ui: true, guide: true, home: home || LD_VIEWS.homeUrl(''), terr: a.terr, pages: pages || [], pageSrc: LD_VIEWS.minify(LD_PAGE_APPLY.toString()), applySrc: LD_VIEWS.minify(LD_VIEW_APPLY.toString()) }) + ');';
+    var code = LD_VIEWS.sharePrefix() + '(' + LD_VIEW_CAPTURE.toString() + ')(' + JSON.stringify({ ui: true, guide: true, share: LD_VIEWS.shareBase(), shareSrc: LD_VIEWS.sharePrefix(), home: home || LD_VIEWS.homeUrl(''), terr: a.terr, pages: pages || [], pageSrc: LD_VIEWS.minify(LD_PAGE_APPLY.toString()), applySrc: LD_VIEWS.minify(LD_VIEW_APPLY.toString()) }) + ');';
     return 'javascript:' + encodeURIComponent(LD_VIEWS.minify(code));
   },
   applyScript: function (view) {
     var V = { name: view.name, url: view.url || LD_VIEWS.homeUrl(view.pageId), pageId: view.pageId, pageUid: view.pageUid, tfiltres: view.tfiltres || [], periodes: view.periodes || [], excel: !!view.excel, used: view.used || (view.dimensions || []).concat(view.mesures || []), vue: view.vue };
-    return '(' + LD_VIEW_APPLY.toString() + ')(' + JSON.stringify(V) + ');';
+    V.share = view.share || LD_VIEWS.shareBase();
+    return LD_VIEWS.sharePrefix() + '(' + LD_VIEW_APPLY.toString() + ')(' + JSON.stringify(V) + ');';
   },
   bookmarklet: function (view) {
     var code = LD_VIEWS.minify(LD_VIEWS.applyScript(view));
