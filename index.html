@@ -189,6 +189,11 @@ select:focus,.btn:focus-visible,.theme-btn:focus-visible,.page-btn:focus-visible
     </ul>
   </details>
 
+  <section class="card" id="shareCard" aria-labelledby="hShare" hidden>
+    <div class="card-h"><h2 id="hShare">Un favori vous a été partagé</h2></div>
+    <div class="card-b" id="shareBody"></div>
+  </section>
+
   <div class="hero">
     <div class="hero-txt"><b>Créez vos favoris directement dans le tableau de bord</b><span>Un assistant s'affiche sur la page du tableau de bord et vous guide pas à pas : aucun aller-retour entre deux fenêtres.</span></div>
     <button class="btn btn--lg" type="button" id="wzOpen">Installer l'assistant pas à pas</button>
@@ -235,6 +240,35 @@ document.addEventListener('DOMContentLoaded', function () {
     clearTimeout(toastT);
     toastT = setTimeout(function () { t.classList.remove('show'); }, 2200);
   }
+
+  /* ---- Favori partagé : lien #f=... (créé par "Partager" dans l'assistant) ---- */
+  async function decShare(s) {
+    var z = s.charAt(0), b = s.slice(1).replace(/-/g, '+').replace(/_/g, '/');
+    while (b.length % 4) b += '=';
+    var bin = atob(b), by = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) by[i] = bin.charCodeAt(i);
+    if (z === 'z') { var ds = new Blob([by]).stream().pipeThrough(new DecompressionStream('deflate-raw')); return JSON.parse(await new Response(ds).text()); }
+    return JSON.parse(new TextDecoder().decode(by));
+  }
+  (async function () {
+    var m = location.hash.match(/^#f=(.+)$/);
+    if (!m) return;
+    var card = document.getElementById('shareCard'), body = document.getElementById('shareBody');
+    card.hidden = false;
+    try {
+      var o = await decShare(m[1]), d = o.d || {}, page = o.t === 'p';
+      d.share = LD_VIEWS.shareBase();
+      var href = page ? LD_VIEWS.pageBookmarklet(d) : LD_VIEWS.bookmarklet(d);
+      body.innerHTML = '<p style="margin:0 0 10px">Favori : <b>' + esc(o.n || d.name) + '</b></p>' +
+        '<ol class="do"><li>Affichez la barre de favoris : <b>Ctrl + Maj + B</b>.</li><li>Faites glisser le bouton ci-dessous dans cette barre, puis relâchez.</li>' +
+        '<li>Ouvrez le tableau de bord et cliquez sur le favori : ' + (page ? 'la page s\'ouvre avec la vue, les cases, la période et les filtres enregistrés.' : 'le tableau personnalisé se met en forme avec ses filtres.') + ' Si le tableau de bord n\'est pas ouvert, il s\'ouvre : cliquez alors une seconde fois sur le favori.</li></ol>' +
+        '<div style="text-align:center;margin:10px 0"><a class="bm-btn" draggable="true" href="' + esc(href) + '" title="Faites-moi glisser vers la barre de favoris">' + (page ? '🔵 ' : '🟡 ') + esc(o.n || d.name) + '</a></div>' +
+        '<p class="note" style="margin:0">Pour créer vos propres favoris, installez aussi l\'assistant : bouton « Installer l\'assistant pas à pas » ci-dessous.</p>';
+      body.querySelector('.bm-btn').addEventListener('click', function (e) { e.preventDefault(); toast('Faites glisser ce bouton dans votre barre de favoris'); });
+    } catch (e) {
+      body.innerHTML = '<p style="margin:0">Ce lien de partage est incomplet ou abîmé. Demandez à son expéditeur de vous le renvoyer (bouton « Copier le lien » plutôt que copier-coller du texte).</p>';
+    }
+  })();
 
   /* ---- Assistant d'installation ---- */
   var wz = { step: 0, last: null };
