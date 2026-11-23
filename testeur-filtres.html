@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Testeur de filtres - Tableau de bord RPE</title>
+<link rel="icon" type="image/svg+xml" href="assets/tdb-rpe-icon.svg">
+<style>
+@font-face{font-family:'Marianne';src:url('fonts/Marianne-Regular.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Marianne';src:url('fonts/Marianne-Medium.woff2') format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:'Marianne';src:url('fonts/Marianne-Bold.woff2') format('woff2');font-weight:700;font-display:swap}
+:root{--ft-navy:#0D1440;--ft-indigo:#293378;--ft-indigo-light:#E3E5F1;--ft-jaune:#FFCC52;--ft-jaune-light:#FFF4D6;--ft-bleu:#406BDE;--ft-sable:#F5F2EE;--ft-border:#E5E7EB;--ft-fg-3:#6B7280;--ft-font:'Marianne',-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--ft-font);font-size:14px;line-height:1.5;color:var(--ft-navy);background:var(--ft-sable)}
+header.site{background:#fff;border-bottom:1px solid var(--ft-border)}
+.site-inner,main,footer.site .inner{max-width:900px;margin:0 auto;padding:12px 24px}
+.site-inner{display:flex;align-items:center;gap:16px}
+.site-inner img{height:42px}
+h1{font-size:18px;margin:0}
+.sub{font-size:12px;color:var(--ft-fg-3)}
+main{padding-top:20px;padding-bottom:48px}
+.card{background:#fff;border:1px solid var(--ft-border);border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.06);padding:18px 20px;margin-bottom:16px}
+.card h2{font-size:15px;margin:0 0 10px}
+ol.do{margin:0;padding-left:20px}
+ol.do li{margin:6px 0}
+.bm{text-align:center;margin:16px 0}
+.bm-btn{display:inline-flex;align-items:center;gap:6px;background:var(--ft-jaune);color:var(--ft-navy);font-weight:700;text-decoration:none;padding:10px 16px;border-radius:6px;cursor:grab}
+.btn2{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--ft-indigo);color:var(--ft-indigo);font-weight:500;text-decoration:none;padding:8px 14px;border-radius:4px}
+.tip{background:var(--ft-jaune-light);border-radius:6px;padding:10px 12px;font-size:13px;margin-top:12px}
+.help{background:var(--ft-indigo-light);border-left:4px solid var(--ft-indigo);border-radius:4px;padding:12px 16px;font-size:13px;margin-bottom:16px}
+.help summary{cursor:pointer;font-weight:700}
+.help ul{margin:8px 0 0;padding-left:20px}
+.b{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;font-weight:700}
+.hi{background:#FBE3E3;color:#A31515}.md{background:#FCEADB;color:#8A4500}
+footer.site{border-top:1px solid var(--ft-border);background:#fff}
+footer.site .inner{font-size:12px;color:var(--ft-fg-3);display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap}
+footer img{height:30px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ft-navy);color:#fff;padding:10px 18px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<header class="site">
+  <div class="site-inner">
+    <img src="assets/republique-francaise-rpe.png" alt="République Française - Réseau Pour l'Emploi">
+    <div><h1>Testeur de filtres du tableau de bord RPE</h1><div class="sub">Bascule du territoire sur toutes les pages, aucune autre dimension filtrée ne passe d'une page à l'autre</div></div>
+  </div>
+</header>
+
+<main>
+  <details class="help" open>
+    <summary>Ce que vérifie le testeur</summary>
+    <ul>
+      <li><b>Règle 1 : territoire</b>. Quand le territoire change sur une page, <b>toutes les autres pages basculent</b> sur ce territoire, y compris les tableaux personnalisés (même construits sur un autre territoire).</li>
+      <li><b>Règle 2 : autres dimensions</b>. Une dimension filtrée sur une page (ex. Sexe sur Description des publics &gt; Synthèse) ne doit être <b>filtrée sur aucune autre page</b>, tableaux personnalisés compris. On teste le fait que la dimension soit filtrée, pas la valeur.</li>
+      <li>Pour chaque page d'origine, le testeur change le territoire, filtre chacune des autres dimensions, parcourt toutes les autres pages et les tableaux personnalisés (filtres du tableau de bord et filtres propres au tableau), puis remet les filtres.</li>
+      <li>À la fin, une <b>synthèse des anomalies</b> s'ouvre : bascules de territoire ratées, <span class="b hi">Élevée</span> dimension filtrée visible sur une autre page, <span class="b md">À vérifier</span> dimension filtrée côté moteur sur une page qui ne l'affiche pas. Export HTML et CSV.</li>
+    </ul>
+  </details>
+
+  <section class="card">
+    <h2>1. Installer le favori (une seule fois)</h2>
+    <ol class="do">
+      <li>Affichez la barre de favoris : <b>Ctrl + Maj + B</b>.</li>
+      <li>Faites glisser le bouton jaune ci-dessous dans cette barre, puis relâchez.</li>
+    </ol>
+    <div class="bm"><a class="bm-btn" id="bm" draggable="true" href="#" title="Faites-moi glisser vers la barre de favoris">🧪 Testeur de filtres TdB RPE</a></div>
+    <div class="tip">Le bouton ne réagit pas au clic, c'est normal : il faut le <b>faire glisser</b>.</div>
+  </section>
+
+  <section class="card">
+    <h2>2. Lancer le test</h2>
+    <ol class="do">
+      <li>Pour tester un tableau personnalisé construit sur un autre territoire : préparez-le d'abord (filtre territoire dans le tableau).</li>
+      <li>Ouvrez le tableau de bord RPE et attendez la fin du chargement : <a class="btn2" id="home" href="#" target="_blank" rel="noopener">📊 Ouvrir le tableau de bord</a></li>
+      <li>Cliquez sur le favori <b>🧪 Testeur de filtres TdB RPE</b>. Une fenêtre s'ouvre en bas à gauche.</li>
+      <li>Choisissez les rubriques à tester, la vitesse, puis <b>Lancer le test</b>. La durée estimée s'affiche (prévoir 30 à 60 min pour tout le tableau de bord).</li>
+      <li>Laissez l'onglet affiché sans toucher au tableau de bord. Le bouton <b>Arrêter et voir la synthèse</b> donne des résultats partiels à tout moment.</li>
+      <li>À la fin : <b>Ouvrir la synthèse</b>, l'enregistrer (HTML) ou exporter les anomalies (CSV), puis <b>recharger le tableau de bord</b> (F5).</li>
+    </ol>
+    <div class="tip">Pour un premier essai rapide, ne cochez qu'une rubrique (ex. Description des publics) et l'option « Seulement les pages qui affichent le même filtre ».</div>
+  </section>
+</main>
+
+<footer class="site">
+  <div class="inner">
+    <img src="assets/tdb-rpe-icon.svg" alt="">
+    <b style="color:var(--ft-navy)">Tableau de bord RPE</b>
+    <img src="assets/logo-france-travail.svg" alt="France Travail">
+    <span>© <span id="year">2026</span> France Travail dans le cadre de sa mission d'appui au Réseau Pour l'Emploi</span>
+  </div>
+</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/vues-digdash.js"></script>
+<script src="data/liens-directs-data.js"></script>
+<script src="js/testeur-filtres.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var bm = document.getElementById('bm'), home = document.getElementById('home'), t = document.getElementById('toast'), tm;
+  document.getElementById('year').textContent = new Date().getFullYear();
+  bm.href = LD_TEST.bookmarklet();
+  home.href = LD_VIEWS.homeUrl('');
+  bm.addEventListener('click', function (e) {
+    e.preventDefault();
+    t.textContent = 'Faites glisser ce bouton dans votre barre de favoris';
+    t.classList.add('show'); clearTimeout(tm);
+    tm = setTimeout(function () { t.classList.remove('show'); }, 2200);
+  });
+});
+</script>
+</body>
+</html>
