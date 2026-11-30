@@ -163,6 +163,9 @@ select:focus,.btn:focus-visible,.theme-btn:focus-visible,.page-btn:focus-visible
   .nav{position:static;max-height:none}
   .geo select,.fsel{max-width:100%}
 }
+.lock-link{position:fixed;right:10px;bottom:10px;z-index:1000;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;color:var(--ft-gray-400);opacity:.45;text-decoration:none;transition:opacity .2s,color .2s}
+.lock-link:hover,.lock-link:focus-visible{opacity:1;color:var(--ft-indigo)}
+.lock-link svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 </style>
 </head>
 <body>
@@ -199,25 +202,6 @@ select:focus,.btn:focus-visible,.theme-btn:focus-visible,.page-btn:focus-visible
     <button class="btn btn--lg" type="button" id="wzOpen">Installer l'assistant pas à pas</button>
   </div>
 
-  <h2 class="sec-title" style="margin:28px 0 6px;font-size:1.25rem">Lien direct vers une page filtrée</h2>
-  <p class="note" style="margin:0 0 14px">Sans assistant : choisissez une page, ses filtres, puis copiez le lien. Pour les tableaux personnalisés, utilisez l'assistant ci-dessus.</p>
-  <div class="layout">
-    <nav class="card nav" aria-label="Thèmes et pages">
-      <div class="card-h"><span class="step">1</span><h2>Choisissez un thème puis une page</h2></div>
-      <div id="tree"></div>
-    </nav>
-
-    <div>
-      <section class="card" aria-labelledby="hFilters">
-        <div class="card-h"><span class="step" id="s3">2</span><h2 id="hFilters">Filtres de la page</h2></div>
-        <div class="card-b" id="filters"></div>
-      </section>
-      <section class="card" aria-labelledby="hLink">
-        <div class="card-h"><span class="step" id="s4">3</span><h2 id="hLink">Lien vers la page filtrée</h2></div>
-        <div class="card-b" id="linkBox"></div>
-      </section>
-    </div>
-  </div>
 </main>
 
 <footer class="site">
@@ -230,6 +214,7 @@ select:focus,.btn:focus-visible,.theme-btn:focus-visible,.page-btn:focus-visible
 </footer>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<a class="lock-link" href="testeur-filtres.html" title="Recette : testeur de filtres" aria-label="Recette : testeur de filtres"><svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></a>
 
 <script src="js/liens-core.js"></script>
 <script src="js/vues-digdash.js"></script>
@@ -239,257 +224,12 @@ document.addEventListener('DOMContentLoaded', function () {
   var DATA = window.LIENS_DATA || { pages: [], globals: [] };
   var ICO = {
     open: '<svg class="ico" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>',
-    copy: '<svg class="ico" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>',
     check: '<svg class="ico" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>',
-    pin: '<svg class="ico" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>',
-    plus: '<svg class="ico" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg>',
-    x: '<svg class="ico" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>',
-    chev: '<svg class="ico chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>',
-    grid: '<svg class="ico" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/></svg>',
-    link: '<svg class="ico" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>'
+    grid: '<svg class="ico" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/></svg>'
   };
-
   var pages = DATA.pages.filter(function (p) { return p.visible !== false; });
   var byId = {};
   pages.forEach(function (p) { byId[p.id] = p; });
-  /* liens directs : pages hors tableaux personnalisés (ceux-ci passent par l'assistant) */
-  var roots = LD.group(pages.filter(function (p) { return !/tableau personnalis/i.test(p.title + ' ' + (p.label || '') + ' ' + (p.path || []).join(' ')); }));
-  var geo = (DATA.globals || []).filter(function (g) { return g.enabled && g.values && g.values.length; })[0] || null;
-  var state = { theme: '', page: '', gpath: [], rows: [], generated: false };
-
-  function filtersOf(p) { return (p.filters || []).filter(function (f) { return f.enabled !== false && !f.tree && !f.geo && f.values && f.values.length; }); }
-  function fByDim(p, dim) { var l = filtersOf(p); for (var i = 0; i < l.length; i++) if (l[i].dim === dim) return l[i]; return null; }
-  /* valeurs de date : identifiant numérique (préfixe technique retiré), une seule fois chacune, de la plus récente à la plus ancienne */
-  function dateVals(f) {
-    var seen = {}, out = [];
-    f.values.forEach(function (v) { var n = String(v.v).replace(/^combo_result_/, ''); if (!seen[n]) { seen[n] = 1; out.push({ v: n, l: v.l }); } });
-    return out.sort(function (a, b) { return (+b.v) - (+a.v); });
-  }
-  function sortL(a) { return a.slice().sort(function (x, y) { return x.l.localeCompare(y.l, 'fr'); }); }
-  function cur() { return byId[state.page] || null; }
-  function geoOn(p) { return !!(geo && p && p.applyGlobals !== false); }
-  function geoCur() {
-    for (var i = state.gpath.length - 1; i >= 0; i--) if (state.gpath[i]) return { v: state.gpath[i], lvl: i + 1 };
-    return { v: '', lvl: 0 };
-  }
-  function geoMax() { return LD.depth(geo); }
-  function geoLabel(lvl, v) {
-    var par = lvl > 1 ? state.gpath[lvl - 2] : '';
-    for (var i = 0; i < geo.values.length; i++) {
-      var x = geo.values[i];
-      if (x.v === v && (!geo.tree || ((x.lvl || 1) === lvl && (lvl === 1 || x.p === par)))) return x.l;
-    }
-    return v;
-  }
-  function sel() {
-    var s = {};
-    state.rows.forEach(function (r) { if (r.dim && r.vals.length) s[r.dim] = r.vals.slice(); });
-    return s;
-  }
-  function url() {
-    var p = cur(), g = geoCur();
-    return p ? LD.buildUrl(DATA, p, sel(), geoOn(p) ? { g: geo, v: g.v, lvl: g.lvl } : null) : '';
-  }
-
-  /* ---- 1. Thème puis page ---- */
-  function renderTree() {
-    var h = '';
-    roots.forEach(function (R) {
-      if (roots.length > 1) h += '<div class="nav-root">' + esc(R.name) + '</div>';
-      R.rubs.forEach(function (rub) {
-        var key = R.name + '|' + rub.name, open = state.theme === key;
-        h += '<div class="theme' + (open ? ' open' : '') + '"><button class="theme-btn" type="button" data-theme="' + esc(key) + '" aria-expanded="' + open + '">' +
-          esc(rub.name) + (rub.pages.length > 1 ? ' <span class="n">' + rub.pages.length + '</span>' : '') + ICO.chev + '</button>';
-        if (open) {
-          h += '<ul class="pages">' + rub.pages.map(function (p) {
-            var nf = filtersOf(p).length;
-            return '<li><button class="page-btn' + (p.id === state.page ? ' sel' : '') + '" type="button" data-page="' + esc(p.id) + '"' + (p.id === state.page ? ' aria-current="true"' : '') + '>' +
-              esc(LD.shortTitle(p)) + (nf ? '<span class="badge badge--filtre" title="Filtres disponibles en plus du territoire">' + nf + ' filtre' + (nf > 1 ? 's' : '') + '</span>' : '') + '</button></li>';
-          }).join('') + '</ul>';
-        }
-        h += '</div>';
-      });
-    });
-    document.getElementById('tree').innerHTML = h || '<p class="empty">Aucune page disponible.</p>';
-  }
-  document.getElementById('tree').addEventListener('click', function (e) {
-    var t = e.target.closest('[data-theme]'), pb = e.target.closest('[data-page]');
-    if (t) {
-      var k = t.getAttribute('data-theme');
-      state.theme = state.theme === k ? '' : k;
-      if (state.theme) {
-        var rub = findRub(state.theme);
-        if (rub && rub.pages.length === 1) selectPage(rub.pages[0].id);
-      }
-      renderTree();
-    } else if (pb) {
-      selectPage(pb.getAttribute('data-page'));
-      renderTree();
-      if (window.innerWidth <= 900) document.getElementById('filters').parentNode.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  });
-  function findRub(key) {
-    for (var i = 0; i < roots.length; i++) for (var j = 0; j < roots[i].rubs.length; j++) if (roots[i].name + '|' + roots[i].rubs[j].name === key) return roots[i].rubs[j];
-    return null;
-  }
-  function selectPage(id) {
-    if (state.page === id) return;
-    var keep = {};
-    state.rows.forEach(function (r) { if (r.dim && r.vals.length) keep[r.dim] = r.vals.slice(); });
-    state.page = id;
-    /* les filtres déjà choisis sont conservés si la nouvelle page les propose */
-    state.rows = Object.keys(keep).filter(function (d) { return fByDim(byId[id], d); }).map(function (d) { return { dim: d, vals: keep[d].filter(function (v) { return fByDim(byId[id], d).values.some(function (x) { return x.v === v; }); }) }; });
-    state.generated = false;
-    renderFilters(); renderLink();
-  }
-
-  /* ---- 2. Filtres ---- */
-  function renderFilters() {
-    var p = cur(), box = document.getElementById('filters');
-    document.getElementById('s3').classList.toggle('step--off', !p);
-    if (!p) { box.innerHTML = '<p class="muted">Choisissez d\'abord un thème puis une page dans la colonne de gauche.</p>'; return; }
-    var h = '<p class="crumb">' + esc(p.path.slice(1).join(' > ')) + '</p><p class="page-title">' + esc(LD.displayTitle(p)) + '</p>';
-    if (p.note) h += '<p class="note">' + esc(p.note) + '</p>';
-    if (geoOn(p)) {
-      h += '<div class="flabel">' + ICO.pin + 'Territoire</div><div class="frow geo" id="geo">' + geoSelects() +
-        '<button class="btn btn--icon btn--ghost" type="button" id="geoReset" title="Retirer le territoire">' + ICO.x + '</button></div>';
-    }
-    var fs = filtersOf(p);
-    h += '<div class="flabel">Autres filtres</div>';
-    if (!fs.length) h += '<p class="muted">Cette page ne propose pas d\'autre filtre.</p>';
-    else {
-      var used = {};
-      state.rows.forEach(function (r) { if (r.dim) used[r.dim] = 1; });
-      h += state.rows.map(function (r, i) {
-        var f = r.dim ? fByDim(p, r.dim) : null;
-        var opts = '<option value="">Choisir un filtre</option>' + fs.filter(function (x) { return x.dim === r.dim || !used[x.dim]; }).map(function (x) {
-          return '<option value="' + esc(x.dim) + '"' + (x.dim === r.dim ? ' selected' : '') + '>' + esc(x.alias || x.label) + '</option>';
-        }).join('');
-        var isDate = f && (/^D_/.test(f.dim) || f.values.every(function (v) { return /^(combo_result_)?\d{9,11}$/.test(v.v); }));
-        /* dates : choix unique, de la plus récente à la plus ancienne */
-        var pills = !f ? '' : isDate ?
-          '<select class="fsel fdate" data-rowd="' + i + '" aria-label="' + esc(f.alias || f.label) + '"><option value="">Choisir une date</option>' +
-            dateVals(f).map(function (v) { return '<option value="' + esc(v.v) + '"' + (r.vals[0] === v.v ? ' selected' : '') + '>' + esc(v.l) + '</option>'; }).join('') + '</select>' :
-'<div class="pills" role="group" aria-label="Valeurs ' + esc(f.alias || f.label) + '">' + sortL(f.values).map(function (v) {
-          var on = r.vals.indexOf(v.v) >= 0;
-          return '<button type="button" class="pill' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-pill="' + i + '" data-val="' + esc(v.v) + '">' + (on ? ICO.check : '') + esc(v.l) + '</button>';
-        }).join('') + '</div>';
-        return '<div class="fblock"><div class="frow"><select class="fsel" data-row="' + i + '" aria-label="Filtre">' + opts + '</select>' +
-          (f ? '<span class="fcount">' + (isDate ? 'Une seule date' : r.vals.length ? r.vals.length + ' valeur' + (r.vals.length > 1 ? 's' : '') + ' choisie' + (r.vals.length > 1 ? 's' : '') : 'Cochez une ou plusieurs valeurs') + '</span>' : '') +
-          '<button class="btn btn--icon btn--ghost" type="button" data-del="' + i + '" title="Retirer ce filtre">' + ICO.x + '</button></div>' + pills + '</div>';
-      }).join('');
-      var free = fs.length - state.rows.filter(function (r) { return r.dim; }).length;
-      var pendingEmpty = state.rows.some(function (r) { return !r.dim; });
-      h += '<button class="btn btn--ghost" type="button" id="addRow"' + (free <= 0 || pendingEmpty ? ' disabled' : '') + '>' + ICO.plus + 'Ajouter un filtre</button>' +
-        '<p class="note">' + fs.length + ' filtre' + (fs.length > 1 ? 's' : '') + ' disponible' + (fs.length > 1 ? 's' : '') + ' sur cette page. Plusieurs valeurs possibles par filtre.</p>';
-    }
-    box.innerHTML = h;
-  }
-  function geoSelects() {
-    var h = '', d = geo.tree ? geoMax() : 1, path = [];
-    for (var lvl = 1; lvl <= d; lvl++) {
-      var parent = lvl > 1 ? path[lvl - 2] : '';
-      if (lvl > 1 && !parent) break;
-      var list = sortL(geo.tree ? LD.children(geo, lvl, parent) : geo.values);
-      if (!list.length) break;
-      var c = state.gpath[lvl - 1] || '';
-      if (c && !list.some(function (v) { return v.v === c; })) c = '';
-      if (c) path.push(c);
-      var name = geo.tree ? LD.levelLabel(geo, lvl) : 'Territoire';
-      h += '<select data-lvl="' + lvl + '" aria-label="' + esc(name) + '"><option value="">' + esc(name) + (lvl === 1 ? ' : France entière' : ' : tous') + '</option>' +
-        list.map(function (v) { return '<option value="' + esc(v.v) + '"' + (v.v === c ? ' selected' : '') + '>' + esc(v.l) + '</option>'; }).join('') + '</select>';
-      if (!c) break;
-    }
-    state.gpath = path;
-    return h;
-  }
-  var fbox = document.getElementById('filters');
-  fbox.addEventListener('change', function (e) {
-    var t = e.target;
-    if (t.hasAttribute('data-lvl')) {
-      var lvl = +t.getAttribute('data-lvl');
-      state.gpath = state.gpath.slice(0, lvl - 1);
-      if (t.value) state.gpath.push(t.value);
-    } else if (t.hasAttribute('data-row')) {
-      var r = state.rows[+t.getAttribute('data-row')];
-      r.dim = t.value; r.vals = [];
-    } else if (t.hasAttribute('data-rowd')) {
-      state.rows[+t.getAttribute('data-rowd')].vals = t.value ? [t.value] : [];
-    } else return;
-    renderFilters(); changed();
-  });
-  fbox.addEventListener('click', function (e) {
-    var t = e.target.closest('button');
-    if (!t) return;
-    if (t.id === 'addRow') state.rows.push({ dim: '', vals: [] });
-    else if (t.hasAttribute('data-pill')) {
-      var rr = state.rows[+t.getAttribute('data-pill')], val = t.getAttribute('data-val'), k = rr.vals.indexOf(val);
-      if (k >= 0) rr.vals.splice(k, 1); else rr.vals.push(val);
-    }
-    else if (t.id === 'geoReset') state.gpath = [];
-    else if (t.hasAttribute('data-del')) state.rows.splice(+t.getAttribute('data-del'), 1);
-    else return;
-    renderFilters(); changed();
-    if (t.id === 'addRow') { var s = fbox.querySelectorAll('.fsel'); if (s.length) s[s.length - 1].focus(); }
-    if (t.hasAttribute('data-pill')) { var same = fbox.querySelector('[data-pill="' + t.getAttribute('data-pill') + '"][data-val="' + CSS.escape(t.getAttribute('data-val')) + '"]'); if (same) same.focus(); }
-  });
-
-  /* ---- 3. Lien ---- */
-  function changed() { if (state.generated) renderLink(true); }
-  function chips() {
-    var p = cur(), h = '<span class="chip"><b>' + esc(p.path.slice(1).concat([LD.displayTitle(p)]).filter(function (x, i, a) { return a.indexOf(x) === i; }).join(' > ')) + '</b></span>';
-    var g = geoCur();
-    if (geoOn(p) && g.v) {
-      h += '<span class="chip chip--geo">' + ICO.pin + state.gpath.map(function (v, i) { return esc(geoLabel(i + 1, v)); }).join(' > ') + '</span>';
-    }
-    state.rows.forEach(function (r) {
-      if (!r.dim || !r.vals.length) return;
-      var f = fByDim(p, r.dim);
-      var l = r.vals.map(function (x) { var t = x; f.values.forEach(function (v) { if (v.v === x || String(v.v).replace(/^combo_result_/, '') === x) t = v.l; }); return t; });
-      h += '<span class="chip">' + esc(f.alias || f.label) + ' : <b>' + esc(l.join(', ')) + '</b></span>';
-    });
-    return h;
-  }
-  function renderLink(stale) {
-    var p = cur(), box = document.getElementById('linkBox');
-    document.getElementById('s4').classList.toggle('step--off', !p);
-    if (!p) { box.innerHTML = '<p class="muted">Le lien sera disponible une fois la page choisie.</p>'; return; }
-    var incomplete = state.rows.some(function (r) { return r.dim && !r.vals.length; });
-    var h = '<button class="btn btn--lg" type="button" id="gen">' + ICO.link + 'Générer le lien</button>';
-    if (incomplete) h += '<p class="note">Un filtre ajouté n\'a pas de valeur : il sera ignoré.</p>';
-    if (state.generated) {
-      h += '<div class="result"><div class="summary">' + chips() + '</div>' +
-        '<input type="text" class="link" id="linkTxt" readonly value="' + esc(url()) + '" aria-label="Lien généré">' +
-        '<div class="actions"><button class="btn btn--secondary" type="button" id="copy">' + ICO.copy + 'Copier le lien</button>' +
-        '<a class="btn" id="open" target="_blank" rel="noopener" href="' + esc(url()) + '">' + ICO.open + 'Ouvrir la page</a></div>' +
-        (stale ? '<p class="stale">Lien mis à jour avec vos dernières modifications.</p>' : '') + '</div>';
-    }
-    box.innerHTML = h;
-  }
-  document.getElementById('linkBox').addEventListener('click', function (e) {
-    var bm = e.target.closest('a[draggable]');
-    if (bm) { e.preventDefault(); toast('Faites glisser ce bouton dans votre barre de favoris'); return; }
-    var t = e.target.closest('button');
-    if (!t) return;
-    if (t.id === 'gen') { state.generated = true; renderLink(false); var l = document.getElementById('linkTxt'); if (l) l.focus(); }
-    else if (t.id === 'copy') copy(url());
-  });
-  document.getElementById('linkBox').addEventListener('focusin', function (e) { if (e.target.id === 'linkTxt') e.target.select(); });
-
-  function copy(text) {
-    function fallback() {
-      var ta = document.createElement('textarea');
-      ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
-      document.body.appendChild(ta); ta.select();
-      var ok = false;
-      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
-      ta.remove();
-      toast(ok ? 'Lien copié' : 'Copie impossible : sélectionnez le lien et copiez-le');
-    }
-    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(function () { toast('Lien copié'); }, fallback);
-    else fallback();
-  }
-
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   document.getElementById('year').textContent = new Date().getFullYear();
 
@@ -603,7 +343,6 @@ document.addEventListener('DOMContentLoaded', function () {
     document.body.style.overflow = '';
     if (wz.last && wz.last.focus) wz.last.focus();
   }
-  renderTree(); renderFilters(); renderLink();
   document.getElementById('wzOpen').addEventListener('click', openWizard);
   document.addEventListener('click', function (e) {
     if (!document.getElementById('wzBg')) return;
