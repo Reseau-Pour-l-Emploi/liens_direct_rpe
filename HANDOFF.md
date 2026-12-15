@@ -4,7 +4,7 @@ Dépôt GitHub : `Reseau-Pour-l-Emploi/liens_direct_rpe` (GitHub Pages : https:/
 Code source à jour : `js/vues-digdash.js`, `index.html`, `js/liens-core.js` (copies dans ce projet), `data/liens-directs-data.js` et `assets/`, `fonts/` dans le dépôt.
 
 ## Principe
-- `index.html` : page publique. Section « Lien direct vers une page filtrée » (sans assistant) : thème > page > filtres (territoire Région > Département > CLPE, multi-valeurs, date à choix unique) > lien à copier ou ouvrir ; s'appuie sur `data/liens-directs-data.js` (pages, filtres, valeurs), tableaux personnalisés exclus ; date de relecture affichée sous « Choisissez un thème puis une page ». Petit cadenas en bas à droite vers `testeur-filtres.html`.
+- `index.html` : page publique. Section « Lien direct vers une page filtrée » (sans assistant) : thème > page > filtres (territoire Région > Département > CLPE, multi-valeurs, date à choix unique) > lien à copier ou ouvrir ; s'appuie sur `data/liens-directs-data.js` (pages, filtres, valeurs), tableaux personnalisés exclus ; date de relecture affichée sous « Choisissez un thème puis une page ». Petit cadenas 🔒 en bas à droite vers `admin.html`.
 - La page installe aussi pas à pas (3 étapes, redémarre toujours à l'étape 1) le favori **🧭 Assistant TdB RPE** et un lien simple **📊 Tableau de bord RPE**. Affiche aussi un favori partagé reçu via `#f=...`.
 - L'assistant (bookmarklet) s'exécute DANS DigDash et lit tout en direct (menu, pages, filtres, arbre territoire) : plus aucune extraction ni module admin (supprimés : `admin.html`, `js/extraction-digdash.js`).
 - Il détecte la page affichée :
@@ -25,7 +25,13 @@ Code source à jour : `js/vues-digdash.js`, `index.html`, `js/liens-core.js` (co
 - Synthèse HTML (verdicts A/B/C, bascules ratées, propagations, bilan par dimension, cases et vues, valeurs de test, tests non réalisés, journal avec méthode de remise à zéro et structure `dmsel` des tableaux) + CSV `;` UTF-8.
 - Testé sur une simulation DigDash (propagation de Sexe, page qui garde son territoire, case non synchronisée, vue synchronisée, valeur sans données, tableau bloqué sur son territoire) : tout est détecté, seules les pages cochées sont ouvertes.
 
-## Mise à jour automatique de `data/liens-directs-data.js`
+## Administration (`admin.html`, cadenas 🔒 de la page publique)
+- Favori **🔎 Scanner le TdB RPE** = `LD_SCAN(opt, LD_CRAWLER)` (code dans `admin.html`, parcours `outils/extraction-digdash.js` non minifié, sauts de ligne encodés). Avec `window.__LD_SEND`, le parcours ne télécharge rien et dépose le résultat dans `window.__extractionDigdash`.
+- Fin du scan : bouton « Ouvrir la page d'administration » (clic utilisateur pour éviter le blocage des fenêtres) ; `admin.html#scan` envoie `ld-admin-ready` à l'onglet DigDash, qui répond par `postMessage({type:'ld-scan', report})` (origines vérifiées des deux côtés). Secours : « Télécharger le résultat » (JSON) puis import dans l'admin.
+- Admin : `LD.merge(liste publiée, scan)` (choix existants conservés, nouvelles pages cochées), rapport des changements, arbre par rubrique avec cases (champ `visible`, tableaux personnalisés exclus), alerte si le scan a moins de 70 % des pages, téléchargement de `liens-directs-data.js` à remplacer dans GitHub (`data/`).
+- Liens vers le testeur de filtres et la page publique. Pas d'authentification possible (site statique) : accès discret, `noindex`.
+
+## Mise à jour automatique de `data/liens-directs-data.js` (facultative)
 - `.github/workflows/maj-liste-pages.yml` : chaque lundi 4 h 17 UTC + lancement manuel (Actions > Run workflow) ; Node 20 + Playwright 1.48.2 (Chromium).
 - `outils/maj-donnees.mjs` : ouvre `baseUrl` avec les paramètres d'accès public (`DIGDASH_PASS` en secret facultatif), attend `ddCtrl` et le menu, injecte `outils/extraction-digdash.js` (parcours `LD_CRAWLER`, résultat dans `window.__extractionDigdash`), fusionne avec `LD.merge` (règles de l'ancien admin), écrit le fichier seulement s'il a changé ; commit par le workflow.
 - Garde-fous : abandon sans écriture si parcours arrêté, moins de 70 % des pages d'avant, ou erreurs > 20 % ; résumé (pages/filtres ajoutés, retirés, valeurs modifiées) dans le résumé GitHub de l'exécution.

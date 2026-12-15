@@ -337,6 +337,8 @@ var LD_CRAWLER = function () {
     }
     report.stopped = stopped;
     try { if (start) W.ddCtrl.changePage(start.getAttribute('uid')); } catch (e) { /* ignore */ }
+    /* lancé depuis la page d'administration (favori Scanner) : le résultat est envoyé à cette page, pas téléchargé */
+    if (W.__LD_SEND) { W.__extractionDigdash = report; box.remove(); return; }
     download();
     var nf = report.pages.reduce(function (s, p) { return s + p.filters.length; }, 0);
     msg.textContent = 'Termine : ' + report.pages.length + ' pages, ' + nf + ' filtres. Fichier JSON telecharge.';

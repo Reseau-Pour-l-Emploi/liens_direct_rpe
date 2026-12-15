@@ -234,7 +234,7 @@ select:focus,.btn:focus-visible,.theme-btn:focus-visible,.page-btn:focus-visible
 </footer>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<a class="lock-link" href="testeur-filtres.html" title="Recette : testeur de filtres" aria-label="Recette : testeur de filtres"><svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></a>
+<a class="lock-link" href="admin.html" title="Administration (réservé)" aria-label="Administration (réservé)"><svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></a>
 
 <script src="js/liens-core.js"></script>
 <script src="js/vues-digdash.js"></script>
@@ -499,10 +499,7 @@ document.addEventListener('DOMContentLoaded', function () {
   document.getElementById('year').textContent = new Date().getFullYear();
   var tdEl = document.getElementById('treeDate');
   if (tdEl && DATA.extractedAt) {
-    tdEl.textContent = 'Liste des pages relue dans le tableau de bord le ' + LD.fmtDate(DATA.extractedAt) + ' (mise à jour automatique chaque semaine).';
-    /* forcer la mise à jour : page du workflow GitHub (bouton Run workflow, réservé aux personnes ayant les droits sur le dépôt) */
-    var gm = location.hostname.match(/^([^.]+)\.github\.io$/i), repo = location.pathname.split('/')[1];
-    if (gm && repo) tdEl.insertAdjacentHTML('beforeend', ' <a href="https://github.com/' + gm[1] + '/' + repo + '/actions/workflows/maj-liste-pages.yml" target="_blank" rel="noopener" title="Réservé aux administrateurs du dépôt : bouton Run workflow">Forcer la mise à jour</a>');
+    tdEl.textContent = 'Liste des pages relue dans le tableau de bord le ' + LD.fmtDate(DATA.extractedAt) + '.';
   }
 
   var tpPages = pages.filter(function (p) { return /tableau personnalis/i.test(p.title + ' ' + (p.label || '')); });
