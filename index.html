@@ -498,7 +498,12 @@ document.addEventListener('DOMContentLoaded', function () {
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   document.getElementById('year').textContent = new Date().getFullYear();
   var tdEl = document.getElementById('treeDate');
-  if (tdEl && DATA.extractedAt) tdEl.textContent = 'Liste des pages relue dans le tableau de bord le ' + LD.fmtDate(DATA.extractedAt) + ' (mise à jour automatique chaque semaine).';
+  if (tdEl && DATA.extractedAt) {
+    tdEl.textContent = 'Liste des pages relue dans le tableau de bord le ' + LD.fmtDate(DATA.extractedAt) + ' (mise à jour automatique chaque semaine).';
+    /* forcer la mise à jour : page du workflow GitHub (bouton Run workflow, réservé aux personnes ayant les droits sur le dépôt) */
+    var gm = location.hostname.match(/^([^.]+)\.github\.io$/i), repo = location.pathname.split('/')[1];
+    if (gm && repo) tdEl.insertAdjacentHTML('beforeend', ' <a href="https://github.com/' + gm[1] + '/' + repo + '/actions/workflows/maj-liste-pages.yml" target="_blank" rel="noopener" title="Réservé aux administrateurs du dépôt : bouton Run workflow">Forcer la mise à jour</a>');
+  }
 
   var tpPages = pages.filter(function (p) { return /tableau personnalis/i.test(p.title + ' ' + (p.label || '')); });
   function tpName(p) { return p.path[1] || LD.displayTitle(p); }
