@@ -1,0 +1,44 @@
+name: Mise à jour de la liste des pages
+
+# Relit chaque semaine les thèmes, pages et filtres du tableau de bord RPE
+# et met à jour data/liens-directs-data.js (générateur de liens de index.html).
+on:
+  schedule:
+    - cron: '17 4 * * 1'   # lundi vers 5 h 17, heure de Paris
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: maj-liste-pages
+  cancel-in-progress: false
+
+jobs:
+  maj:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Installer le navigateur
+        run: |
+          npm install --no-save --no-package-lock playwright@1.48.2
+          npx playwright install --with-deps chromium
+      - name: Relire le tableau de bord
+        env:
+          DIGDASH_PASS: ${{ secrets.DIGDASH_PASS }}
+        run: node outils/maj-donnees.mjs
+      - name: Publier si la liste a changé
+        run: |
+          if git diff --quiet -- data/liens-directs-data.js; then
+            echo "Aucun changement."
+          else
+            git config user.name "maj-automatique"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add data/liens-directs-data.js
+            git commit -m "Mise à jour automatique de la liste des pages du TdB RPE"
+            git push
+          fi
