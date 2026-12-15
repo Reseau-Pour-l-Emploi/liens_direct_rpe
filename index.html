@@ -207,6 +207,7 @@ select:focus,.btn:focus-visible,.theme-btn:focus-visible,.page-btn:focus-visible
   <div class="layout">
     <nav class="card nav" aria-label="Thèmes et pages">
       <div class="card-h"><span class="step">1</span><h2>Choisissez un thème puis une page</h2></div>
+      <p class="note" id="treeDate" style="margin:0;padding:8px 16px 0"></p>
       <div id="tree"></div>
     </nav>
 
@@ -496,6 +497,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   document.getElementById('year').textContent = new Date().getFullYear();
+  var tdEl = document.getElementById('treeDate');
+  if (tdEl && DATA.extractedAt) tdEl.textContent = 'Liste des pages relue dans le tableau de bord le ' + LD.fmtDate(DATA.extractedAt) + ' (mise à jour automatique chaque semaine).';
 
   var tpPages = pages.filter(function (p) { return /tableau personnalis/i.test(p.title + ' ' + (p.label || '')); });
   function tpName(p) { return p.path[1] || LD.displayTitle(p); }

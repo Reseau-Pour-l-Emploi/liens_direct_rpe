@@ -16,9 +16,15 @@ L'assistant lit en direct le tableau de bord (menu, pages, filtres, niveaux terr
 | `js/testeur-filtres.js` | Testeur de filtres (parcours des pages, synthèse des anomalies HTML et CSV) |
 | `js/vues-digdash.js` | Assistant (capture d'une page ou d'un tableau personnalisé) et application des favoris |
 | `js/liens-core.js` | Fonctions communes |
-| `data/liens-directs-data.js` | Adresse du tableau de bord et paramètres d'accès public, données de secours (territoires, tableaux personnalisés) |
+| `data/liens-directs-data.js` | Liste des thèmes, pages et filtres du générateur de liens, adresse du tableau de bord : **mise à jour automatique chaque semaine** |
+| `outils/maj-donnees.mjs`, `outils/extraction-digdash.js` | Relecture du tableau de bord (navigateur sans écran) et réécriture de `data/liens-directs-data.js` |
+| `.github/workflows/maj-liste-pages.yml` | Lancement automatique (lundi matin) ou à la demande (onglet Actions) |
 | `assets/`, `fonts/` | Logos RPE / France Travail, police Marianne |
 
 ## Changement de structure du tableau de bord
 
 Si une page ou un tableau personnalisé est modifié dans DigDash (dimension, mesure ou filtre supprimé ou renommé), le favori concerné affiche un message invitant à refaire la capture avec l'assistant.
+
+## Mise à jour automatique de la liste des pages
+
+Le générateur de liens de `index.html` s'appuie sur `data/liens-directs-data.js`. Ce fichier est relu chaque lundi matin par GitHub Actions (workflow « Mise à jour de la liste des pages ») : un navigateur sans écran ouvre le tableau de bord RPE, parcourt toutes les pages et met le fichier à jour s'il a changé (commit automatique). Pour forcer une mise à jour : onglet **Actions** du dépôt > « Mise à jour de la liste des pages » > **Run workflow**. Le résumé de chaque exécution liste les pages et filtres ajoutés ou retirés. Si le parcours est incomplet, le fichier n'est pas modifié.
